@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Asher's Fluency Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --harbor:#0E1F2E;
+  --deck:#16304A;
+  --crab:#E8622C;
+  --sail:#F4EDDF;
+  --tide:#4FC3A1;
+  --chalk:#8FA3B5;
+  --old:#F2B705;
+  --radius:18px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:"Bricolage Grotesque",system-ui,sans-serif;
+  background:var(--harbor);
+  color:var(--sail);
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--old);outline-offset:3px}
+.wrap{max-width:760px;margin:0 auto;padding:20px 18px 60px}
+
+/* Header */
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid #26425E}
+.brand{font-weight:800;font-size:clamp(28px,6vw,44px);letter-spacing:-0.03em;line-height:1;margin:0}
+.brand span{color:var(--crab)}
+.stats{display:flex;gap:14px;align-items:center;font-variant-numeric:tabular-nums}
+.lvl{font-weight:800;font-size:18px}
+.xpbar{width:150px;height:10px;background:#0A1826;border-radius:99px;overflow:hidden;margin-top:6px}
+.xpbar i{display:block;height:100%;background:var(--old);width:0;transition:width .6s ease}
+.streak{font-weight:600;background:#0A1826;border-radius:99px;padding:6px 12px;font-size:15px}
+
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 8px}
+nav.tabs button{background:none;border:1px solid #2C4C6B;border-radius:99px;padding:8px 14px;font-size:15px}
+nav.tabs button[aria-current="page"]{background:var(--sail);color:var(--harbor);border-color:var(--sail);font-weight:600}
+
+/* Screen base */
+.screen{animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h2{font-size:clamp(24px,4.5vw,34px);font-weight:800;letter-spacing:-0.02em;margin:18px 0 6px}
+p.lede{color:var(--chalk);font-size:17px;line-height:1.5;margin:0 0 18px;max-width:58ch}
+
+/* Trail (sequence of stops) */
+.trail{position:relative;display:grid;gap:14px;margin-top:12px}
+.stop{display:grid;grid-template-columns:54px 1fr;gap:16px;align-items:center;background:var(--deck);border-radius:var(--radius);padding:16px 18px;border:0;text-align:left;width:100%;transition:transform .15s ease}
+.stop:hover{transform:translateX(4px)}
+.stop .dot{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--harbor);font-weight:800;font-size:20px;border:3px solid var(--crab)}
+.stop.done .dot{background:var(--tide);border-color:var(--tide);color:var(--harbor)}
+.stop strong{display:block;font-size:20px;font-weight:800}
+.stop small{color:var(--chalk);font-size:15px}
+.quip{margin-top:20px;font-size:17px;color:var(--old);font-weight:600;min-height:24px}
+
+/* Cards and buttons */
+.panel{background:var(--deck);border-radius:var(--radius);padding:22px;margin-top:14px}
+.btn{background:var(--crab);color:#fff;border:0;border-radius:14px;padding:14px 20px;font-weight:800;font-size:17px;box-shadow:0 4px 0 #A8411A}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #A8411A}
+.btn.ghost{background:transparent;border:2px solid #3A5D7E;box-shadow:none;color:var(--sail);font-weight:600}
+.btn.good{background:var(--tide);color:var(--harbor);box-shadow:0 4px 0 #2F8F74}
+.btn.meh{background:var(--old);color:var(--harbor);box-shadow:0 4px 0 #A98100}
+.btn.warm{background:#3A6E9A;box-shadow:0 4px 0 #244862}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hint{color:var(--chalk);font-size:15px;margin-top:10px;line-height:1.45}
+
+/* Sentence display */
+.sentence{font-size:clamp(24px,4.6vw,32px);line-height:1.6;font-weight:600;letter-spacing:-0.01em;margin:6px 0 4px}
+.w{padding:2px 3px;border-radius:8px;transition:background .12s,color .12s;display:inline-block}
+.w.hard{text-decoration:underline;text-decoration-color:var(--crab);text-decoration-thickness:3px;text-underline-offset:6px}
+.w.on{background:var(--old);color:var(--harbor);transform:scale(1.04)}
+.w.past{color:var(--tide)}
+.legend{font-size:14px;color:var(--chalk);margin-top:8px}
+.legend b{color:var(--crab)}
+.bar{height:12px;background:#0A1826;border-radius:99px;overflow:hidden;margin:18px 0 6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--tide),var(--old));transition:width .15s linear}
+
+/* Sliders */
+.ctrl{display:grid;gap:12px;margin-top:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:15px;color:var(--chalk)}
+.ctrl label b{color:var(--sail);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--crab)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chips button{background:#0A1826;border:0;border-radius:99px;padding:7px 12px;font-size:14px;color:var(--chalk)}
+.chips button[aria-pressed="true"]{background:var(--old);color:var(--harbor);font-weight:700}
+
+/* Breath */
+.breath-stage{height:300px;display:grid;place-items:center;position:relative}
+.orb{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8FE3CB,var(--tide) 55%,#2F8F74);transform:scale(.7);transition:transform linear;box-shadow:0 0 60px rgba(79,195,161,.35)}
+.orb-label{position:absolute;font-size:24px;font-weight:800;pointer-events:none}
+
+/* Onset */
+.onset-word{font-size:clamp(56px,13vw,96px);font-weight:800;letter-spacing:-0.03em;text-align:center;margin:20px 0 4px;line-height:1.1}
+.onset-word .first{color:var(--crab)}
+.ring{width:150px;height:150px;margin:18px auto 6px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12}
+.ring .bg{stroke:#0A1826}
+.ring .fg{stroke:var(--tide);stroke-linecap:round;stroke-dasharray:440;stroke-dashoffset:440;transition:stroke-dashoffset linear}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* Bounce steps */
+.steps{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.steps li{background:#0A1826;border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;font-size:17px;line-height:1.4}
+.steps li .k{flex:none;width:30px;height:30px;border-radius:50%;background:var(--old);color:var(--harbor);display:grid;place-items:center;font-weight:800}
+.steps li.live{outline:2px solid var(--old)}
+
+/* Progress */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.stat{background:var(--deck);border-radius:var(--radius);padding:18px;text-align:center}
+.stat b{display:block;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{color:var(--chalk);font-size:14px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:14px}
+.badge{border-radius:var(--radius);padding:16px;background:var(--deck);border:2px dashed #2C4C6B;opacity:.55}
+.badge.won{opacity:1;border:2px solid var(--old);background:#2A3F3A}
+.badge b{display:block;font-size:18px}
+.badge span{font-size:14px;color:var(--chalk)}
+.week{display:grid;gap:8px;margin-top:12px}
+.week div{display:grid;grid-template-columns:110px 1fr 36px;gap:10px;align-items:center;font-size:15px}
+.week i{display:block;height:12px;border-radius:99px;background:var(--tide);width:0;transition:width .5s}
+.week div:nth-child(2) i{background:var(--old)}
+.week div:nth-child(3) i{background:var(--crab)}
+.parent{font-size:14px;color:var(--chalk);line-height:1.5;margin-top:24px;border-top:1px solid #26425E;padding-top:14px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);background:var(--sail);color:var(--harbor);padding:12px 18px;border-radius:14px;font-weight:700;transition:transform .35s cubic-bezier(.2,.9,.3,1.2);z-index:9;max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+
+@media (max-width:560px){
+  .grid3{grid-template-columns:1fr 1fr 1fr}
+  .stat b{font-size:26px}
+  .xpbar{width:120px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 class="brand">Asher's <span>Fluency</span> Quest</h1>
+    <div class="stats">
+      <div>
+        <div class="lvl" id="lvl">Level 1</div>
+        <div class="xpbar" aria-label="XP progress"><i id="xpfill"></i></div>
+      </div>
+      <div class="streak" id="streak">0 day streak</div>
+    </div>
+  </header>
+  <nav class="tabs" aria-label="Sections">
+    <button data-go="map">Quest map</button>
+    <button data-go="breath">Breathe</button>
+    <button data-go="onset">Easy starts</button>
+    <button data-go="pace">Pace runner</button>
+    <button data-go="bounce">Bounce back</button>
+    <button data-go="progress">Stats</button>
+  </nav>
+  <main id="screen" class="screen" tabindex="-1"></main>
+  <div class="quip" id="quip" style="display:none"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------- Content ---------- */
+const SENTENCES = [
+  {cat:'Poly life', t:"Our robotics team needs a better drivetrain before Saturday's competition."},
+  {cat:'Poly life', t:"The engineering design notebook is due before the lab report, so start today."},
+  {cat:'Poly life', t:"The chemistry lab smelled like burnt popcorn, and that was not the experiment."},
+  {cat:'Poly life', t:"Our catapult flung the tennis ball across the room and into the hallway."},
+  {cat:'Science', t:"Photosynthesis turns sunlight, water, and carbon dioxide into glucose and oxygen."},
+  {cat:'Science', t:"Mitochondria are the powerhouse of the cell, and my group chat keeps forgetting it."},
+  {cat:'Science', t:"Kinetic energy depends on mass and the square of the velocity."},
+  {cat:'Math', t:"If x squared minus five x plus six equals zero, then x equals two or three."},
+  {cat:'Math', t:"Solve for y, show your work, and do not just guess the answer again."},
+  {cat:'Math', t:"The slope of that line is positive, so the graph climbs as it moves right."},
+  {cat:'English', t:"Macbeth should have read the room before he trusted those witches."},
+  {cat:'English', t:"Our essay needs a thesis, three supporting points, and a conclusion that does not just repeat itself."},
+  {cat:'Baltimore', t:"Grab a crab cake at the Inner Harbor, then ride the Light Rail home."},
+  {cat:'Baltimore', t:"The Star-Spangled Banner was written at Fort McHenry in eighteen fourteen."},
+  {cat:'Baltimore', t:"Orioles fans know that patience is the real skill of a long season."},
+  {cat:'Baltimore', t:"Ravens fans have a lot of opinions, and most of them are very loud."},
+  {cat:'Funny', t:"Please tell me the pizza is still warm, because my patience has left the building."},
+  {cat:'Funny', t:"My bike chain came off on the way to school, so I became the workout."},
+  {cat:'Funny', t:"Dinosaurs had tiny arms, but nobody at Poly is allowed to say that in a debate."}
+];
+
+const ONSET_WORDS = ["Poly","Baltimore","Ravens","catapult","pendulum","kinetic","bridge","coding","genome","stadium","bottle","pizza","tensor","keyboard","dinosaur","graph","thesis","Orioles","capstone","basketball"];
+
+const BADGES = [
+  {id:'breath', name:'Deep Breather', desc:'Finish a breathing round', test:()=>S.breaths>=1},
+  {id:'smooth5', name:'Smooth Operator', desc:'Five smooth runs', test:()=>S.smooth>=5},
+  {id:'bounce3', name:'Bounce Master', desc:'Three bounce-back drills', test:()=>S.bounces>=3},
+  {id:'poly10', name:'Poly Pride', desc:'Ten Poly-themed sentences', test:()=>S.poly>=10},
+  {id:'streak3', name:'Three-Peat', desc:'Three days in a row', test:()=>S.streak>=3},
+  {id:'stuck10', name:'Brave Attempts', desc:'Ten tries, no matter how they went', test:()=>S.log.length>=10}
+];
+
+const QUIPS = [
+  "Your vocal cords called. They want a raise.",
+  "Speech therapy, but make it a boss fight.",
+  "Smooth counts. Bumpy counts. Trying counts most.",
+  "Ravens fans practice patience. You're in good company.",
+  "Every sentence you finish is a tiny plot twist.",
+  "No one is grading the fluency. The effort gets the XP.",
+  "Level up the way you level up in a game: one rep at a time."
+];
+
+const HARD = /^(b|p|t|d|k|c|g|s|sh|ch)/i;
+
+/* ---------- State ---------- */
+const S = {xp:0, streak:0, lastDay:'', badges:[], log:[], wpm:85, rate:0.75, poly:0, smooth:0, bounces:0, breaths:0};
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem('asherQuest')||'null'); if(d) Object.assign(S,d); }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem('asherQuest', JSON.stringify(S)); }catch(e){}
+}
+function touchStreak(){
+  const today = new Date().toDateString();
+  if(S.lastDay === today) return;
+  const yest = new Date(Date.now()-86400000).toDateString();
+  S.streak = (S.lastDay === yest) ? S.streak+1 : 1;
+  S.lastDay = today;
+}
+const level = () => Math.floor(S.xp/100)+1;
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+let timers = [];
+function later(fn, ms){ const id = setTimeout(fn, ms); timers.push(id); return id; }
+function every(fn, ms){ const id = setInterval(fn, ms); timers.push(id); return id; }
+function stopAll(){
+  timers.forEach(id=>{clearTimeout(id);clearInterval(id);});
+  timers = [];
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+}
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+let audioCtx;
+function beep(freq=660, dur=0.06, vol=0.05){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; o.connect(g); g.connect(audioCtx.destination);
+    g.gain.value = vol; o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch(e){}
+}
+function speak(text, rate){
+  if(!('speechSynthesis' in window)){ toast("Listen mode isn't supported in this browser."); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = rate ?? S.rate; u.pitch = 1.05;
+  speechSynthesis.speak(u);
+}
+function wordSpans(text){
+  return text.split(' ').map(w=>{
+    const clean = w.replace(/[^A-Za-z]/g,'');
+    const cls = ['w', HARD.test(clean) ? 'hard' : ''].join(' ').trim();
+    return `<span class="${cls}">${w}</span>`;
+  }).join(' ');
+}
+function awardXP(n){
+  const before = level();
+  S.xp += n;
+  if(level() > before) later(()=>toast(`Level ${level()} unlocked. Your character is getting dangerous.`), 900);
+  checkBadges();
+  save();
+  updateHeader();
+}
+function checkBadges(){
+  BADGES.forEach(b=>{
+    if(!S.badges.includes(b.id) && b.test()){
+      S.badges.push(b.id);
+      later(()=>toast(`Badge unlocked: ${b.name}`), 400);
+    }
+  });
+}
+function updateHeader(){
+  $('#lvl').textContent = `Level ${level()}`;
+  $('#xpfill').style.width = (S.xp % 100) + '%';
+  $('#streak').textContent = `${S.streak} day streak`;
+}
+function rate(kind, mode){
+  const xp = {smooth:15, bumpy:10, stuck:8}[kind];
+  S.log.push({t:Date.now(), k:kind, m:mode});
+  if(kind==='smooth') S.smooth++;
+  if(kind==='bounce') S.bounces++;
+  if(mode==='pace' || mode==='onset') { /* counted below */ }
+  if(mode==='bounce') S.bounces++;
+  if(mode==='pace' && cur && cur.cat==='Poly life') S.poly++;
+  if(mode==='onset' && cur && cur.cat==='Poly life') S.poly++;
+  touchStreak();
+  awardXP(xp);
+  toast(`+${xp} XP. ${kind==='stuck' ? 'Trying is the workout.' : kind==='bumpy' ? 'Bumpy still counts.' : 'Smooth. Nice.'}`);
+  if(mode==='pace') newSentence(cur && cur.cat !== 'Onset' ? cur.cat : undefined);
+  go(mode, true);
+}
+
+/* ---------- Router ---------- */
+let current = 'map', cur = null;
+function go(name, refresh=false){
+  stopAll();
+  current = name;
+  document.querySelectorAll('nav.tabs button').forEach(b=>{
+    b.setAttribute('aria-current', b.dataset.go===name ? 'page' : 'false');
+  });
+  const el = $('#screen');
+  el.classList.remove('screen'); void el.offsetWidth; el.classList.add('screen');
+  ({map, breath, onset, pace, bounce, progress})[name]();
+  $('#screen').focus({preventScroll:true});
+  $('#quip').style.display = name==='map' ? 'block' : 'none';
+}
+
+/* ---------- Screens ---------- */
+function map(){
+  const done = m => S.log.some(x=>x.m===m);
+  $('#screen').innerHTML = `
+    <h2>Your quest, step by step</h2>
+    <p class="lede">Each stop is a short drill. Pick any one, or go in order. Nothing here is graded for smoothness. Trying earns XP.</p>
+    <div class="trail">
+      <button class="stop ${S.breaths?'done':''}" data-go="breath"><span class="dot">1</span><span><strong>Deep breath</strong><small>Slow in, slow out. Calms the whole system. 5 rounds.</small></span></button>
+      <button class="stop ${done('onset')?'done':''}" data-go="onset"><span class="dot">2</span><span><strong>Easy starts</strong><small>Ease into one word at a time. Soft first sound, then the word.</small></span></button>
+      <button class="stop ${done('pace')?'done':''}" data-go="pace"><span class="dot">3</span><span><strong>Pace runner</strong><small>Read a Poly-themed sentence at a steady, slow beat.</small></span></button>
+      <button class="stop ${done('bounce')?'done':''}" data-go="bounce"><span class="dot">4</span><span><strong>Bounce back</strong><small>Stuck? Reset on purpose. Skills for the moment a block shows up.</small></span></button>
+      <button class="stop" data-go="progress"><span class="dot">5</span><span><strong>Stats and badges</strong><small>Your streak, your wins, and the ones still locked.</small></span></button>
+    </div>`;
+  $('#quip').textContent = pick(QUIPS);
+  every(()=>{ $('#quip').textContent = pick(QUIPS); }, 6000);
+}
+
+function breath(){
+  const phases = [
+    {name:'Breathe in', ms:4000, scale:1.0},
+    {name:'Hold', ms:2000, scale:1.0},
+    {name:'Breathe out', ms:6000, scale:0.55}
+  ];
+  let round = 0, p = 0;
+  $('#screen').innerHTML = `
+    <h2>Deep breath, round by round</h2>
+    <p class="lede">In for 4, hold for 2, out for 6. Let the orb set the pace. The long exhale is the part that matters.</p>
+    <div class="panel">
+      <div class="breath-stage">
+        <div class="orb" id="orb"></div>
+        <div class="orb-label" id="blabel">Ready?</div>
+      </div>
+      <p class="hint" id="bcount" style="text-align:center">Round 0 of 5</p>
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button class="btn" id="bstart">Start breathing</button>
+        <button class="btn ghost" id="bclaim" hidden>Claim 25 XP</button>
+      </div>
+    </div>`;
+  const orb = $('#orb'), label = $('#blabel');
+  function step(){
+    const ph = phases[p];
+    label.textContent = ph.name;
+    orb.style.transitionDuration = ph.ms + 'ms';
+    orb.style.transform = `scale(${ph.scale===1 ? 1.0 : 0.55})`;
+    if(p===0) beep(520,0.08,0.04);
+    if(p===2){ round++; $('#bcount').textContent = `Round ${round} of 5`; }
+    later(()=>{
+      p = (p+1) % phases.length;
+      if(p===0 && round>=5){
+        label.textContent = 'Nice work';
+        orb.style.transform = 'scale(.55)';
+        $('#bstart').hidden = true;
+        $('#bclaim').hidden = false;
+        return;
+      }
+      step();
+    }, ph.ms);
+  }
+  $('#bstart').onclick = ()=>{
+    $('#bstart').hidden = true; round=0; p=0; step();
+  };
+  $('#bclaim').onclick = ()=>{
+    S.breaths++; touchStreak(); awardXP(25);
+    toast('+25 XP. Calm body, clear voice.');
+    go('map');
+  };
+}
+
+function onset(){
+  const w = pick(ONSET_WORDS);
+  cur = {cat:'Onset', t:w};
+  const first = w.charAt(0), rest = w.slice(1);
+  $('#screen').innerHTML = `
+    <h2>Easy starts</h2>
+    <p class="lede">Take a breath, then let the first sound slide out gently. Think of a soft start, not a push. Hold the first sound for three seconds, then say the whole word.</p>
+    <div class="panel" style="text-align:center">
+      <div class="onset-word"><span class="first">${first}</span>${rest}</div>
+      <div class="ring" aria-hidden="true">
+        <svg viewBox="0 0 150 150"><circle class="bg" cx="75" cy="75" r="70"/><circle class="fg" id="fg" cx="75" cy="75" r="70"/></svg>
+        <div class="num" id="num">3</div>
+      </div>
+      <p class="hint" id="ocue">Press start when you're ready.</p>
+      <div class="row" style="justify-content:center;margin-top:12px">
+        <button class="btn" id="ostart">Start the stretch</button>
+        <button class="btn ghost" onclick="speak(cur.t, 0.6)">Hear it slow</button>
+      </div>
+      <div class="row" id="orate" style="justify-content:center;margin-top:18px" hidden>
+        <button class="btn good" onclick="rate('smooth','onset')">Smooth</button>
+        <button class="btn meh" onclick="rate('bumpy','onset')">Bumpy</button>
+        <button class="btn warm" onclick="rate('stuck','onset')">Got stuck</button>
+      </div>
+    </div>
+    <p class="hint">Easy starts tip: breathe out first, relax the jaw, and let the sound start on the exhale.</p>`;
+  $('#ostart').onclick = ()=>{
+    $('#ostart').disabled = true;
+    const fg = $('#fg'), num = $('#num'), cue = $('#ocue');
+    fg.style.transitionDuration = '3s';
+    requestAnimationFrame(()=>{ fg.style.strokeDashoffset = '0'; });
+    let n = 3; num.textContent = n; beep(600);
+    cue.textContent = 'Hold the first sound softly...';
+    every(()=>{
+      n--;
+      if(n>0){ num.textContent = n; beep(600); }
+      else {
+        clearInterval(timers.pop());
+        num.textContent = '✓';
+        cue.textContent = 'Now say the whole word smoothly.';
+        beep(880,0.12,0.06);
+        $('#orate').hidden = false;
+      }
+    }, 1000);
+  };
+}
+
+function pace(){
+  if(!cur || cur.cat==='Onset' || !cur.words) newSentence();
+  const words = cur.words;
+  $('#screen').innerHTML = `
+    <h2>Pace runner</h2>
+    <p class="lede">Each word lights up on a steady beat. Say the word on the beat, without rushing. Orange underlines mark the sounds that tend to catch. Give those a little extra softness.</p>
+    <div class="panel">
+      <div class="chips" id="cats"></div>
+      <div class="sentence" id="sent">${wordSpans(cur.t)}</div>
+      <div class="legend"><b>Orange underline</b> = tricky start sound. Easy, soft, slow.</div>
+      <div class="bar"><i id="pbar"></i></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="pgo">Start the beat</button>
+        <button class="btn ghost" onclick="speak(cur.t)">Listen to a model</button>
+        <button class="btn ghost" onclick="newSentence();go('pace')">Shuffle</button>
+      </div>
+      <div class="ctrl">
+        <label>Beat speed (words per minute) <b id="wpmv">${S.wpm}</b></label>
+        <input type="range" id="wpm" min="60" max="140" step="5" value="${S.wpm}">
+        <label>Model voice speed <b id="ratev">${S.rate.toFixed(2)}</b></label>
+        <input type="range" id="rate" min="0.4" max="1" step="0.05" value="${S.rate}">
+      </div>
+      <div class="row" id="prate" style="margin-top:18px" hidden>
+        <button class="btn good" onclick="rate('smooth','pace')">Smooth</button>
+        <button class="btn meh" onclick="rate('bumpy','pace')">Bumpy</button>
+        <button class="btn warm" onclick="rate('stuck','pace')">Got stuck</button>
+      </div>
+    </div>`;
+  const cats = ['Poly life','Science','Math','English','Baltimore','Funny'];
+  $('#cats').innerHTML = cats.map(c=>`<button aria-pressed="${cur.cat===c}" data-cat="${c}">${c}</button>`).join('');
+  $('#cats').onclick = e=>{
+    const c = e.target.dataset.cat; if(!c) return;
+    newSentence(c); go('pace');
+  };
+  $('#wpm').oninput = e=>{ S.wpm = +e.target.value; $('#wpmv').textContent = S.wpm; save(); };
+  $('#rate').oninput = e=>{ S.rate = +e.target.value; $('#ratev').textContent = S.rate.toFixed(2); save(); };
+  $('#pgo').onclick = startBeat;
+}
+
+function newSentence(cat){
+  const pool = cat ? SENTENCES.filter(s=>s.cat===cat) : SENTENCES;
+  const s = pick(pool.length ? pool : SENTENCES);
+  cur = {cat:s.cat, t:s.t, words:s.t.split(' ')};
+}
+
+function startBeat(){
+  const words = cur.words;
+  const spans = [...document.querySelectorAll('#sent .w')];
+  const beatMs = 60000 / S.wpm;
+  let idx = -1;
+  $('#pgo').disabled = true;
+  $('#prate').hidden = true;
+  const tick = ()=>{
+    if(idx>=0) spans[idx].classList.replace('on','past');
+    idx++;
+    spans[idx].classList.add('on');
+    $('#pbar').style.width = ((idx+1)/words.length*100) + '%';
+    beep(idx===0 ? 740 : 620, 0.04, 0.03);
+    if(idx === words.length-1){
+      later(()=>{
+        spans[idx].classList.replace('on','past');
+        $('#prate').hidden = false;
+        $('#pgo').disabled = false;
+      }, beatMs);
+      return;
+    }
+    later(tick, beatMs);
+  };
+  tick();
+}
+
+function bounce(){
+  $('#screen').innerHTML = `
+    <h2>Bounce back</h2>
+    <p class="lede">Every speaker gets stuck sometimes. This is a reset you can use mid-sentence: stop, let go, and restart softly. Stopping on purpose is a skill, not a failure.</p>
+    <div class="panel">
+      <ol class="steps" id="bsteps">
+        <li id="s1"><span class="k">1</span><span>Notice it. Say to yourself, "Okay, that's a block." No fighting it.</span></li>
+        <li id="s2"><span class="k">2</span><span>Let go. Drop your shoulders, unclench the jaw, and breathe out for three seconds.</span></li>
+        <li id="s3"><span class="k">3</span><span>Restart slowly. Begin the word again with a soft, easy start, then keep going.</span></li>
+      </ol>
+      <div class="bar"><i id="bbar"></i></div>
+      <p class="hint" id="bhint">Press start. You'll do three bounces.</p>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="bgo">Start drill</button>
+      </div>
+      <div class="row" id="brate" style="margin-top:18px" hidden>
+        <button class="btn good" onclick="rate('smooth','bounce')">Got it back</button>
+        <button class="btn meh" onclick="rate('bumpy','bounce')">Partly</button>
+        <button class="btn warm" onclick="rate('stuck','bounce')">Still stuck</button>
+      </div>
+    </div>`;
+  $('#bgo').onclick = ()=>{
+    $('#bgo').disabled = true;
+    let rep = 0;
+    const steps = ['s1','s2','s3'];
+    const run = ()=>{
+      rep++;
+      $('#bhint').textContent = `Bounce ${rep} of 3`;
+      $('#bbar').style.width = ((rep-1)/3*100)+'%';
+      steps.forEach((s,i)=>document.getElementById(s).classList.toggle('live', i===0));
+      let i = 0;
+      const next = ()=>{
+        steps.forEach((s,j)=>document.getElementById(s).classList.toggle('live', j===i));
+        beep(500+i*120, 0.06, 0.04);
+        if(i<2){ i++; later(next, 3000); }
+        else{
+          later(()=>{
+            if(rep<3){ run(); }
+            else {
+              $('#bbar').style.width = '100%';
+              $('#bhint').textContent = 'Three bounces done. How did it feel?';
+              steps.forEach(s=>document.getElementById(s).classList.remove('live'));
+              $('#brate').hidden = false;
+            }
+          }, 3000);
+        }
+      };
+      next();
+    };
+    run();
+  };
+}
+
+function progress(){
+  const kinds = ['smooth','bumpy','stuck'];
+  const counts = kinds.map(k=>S.log.filter(x=>x.k===k).length);
+  const total = S.log.length || 1;
+  const sevenDays = Date.now() - 7*86400000;
+  const week = kinds.map(k=>S.log.filter(x=>x.k===k && x.t>sevenDays).length);
+  const weekMax = Math.max(1, ...week);
+  const labels = {smooth:'Smooth', bumpy:'Bumpy', stuck:'Got stuck'};
+  $('#screen').innerHTML = `
+    <h2>Your stats</h2>
+    <p class="lede">Smooth, bumpy, and stuck all count as reps. Watch the trend over weeks, not single days.</p>
+    <div class="grid3">
+      <div class="stat"><b>${S.xp}</b><span>Total XP</span></div>
+      <div class="stat"><b>${S.log.length}</b><span>Drills done</span></div>
+      <div class="stat"><b>${S.streak}</b><span>Day streak</span></div>
+    </div>
+    <div class="panel">
+      <strong style="font-size:18px">Last 7 days</strong>
+      <div class="week">
+        ${kinds.map((k,i)=>`<div><span>${labels[k]}</span><span style="background:#0A1826;border-radius:99px;display:block;overflow:hidden"><i style="width:${week[i]/weekMax*100}%"></i></span><span>${week[i]}</span></div>`).join('')}
+      </div>
+      <p class="hint">All time: ${counts[0]} smooth, ${counts[1]} bumpy, ${counts[2]} stuck${S.log.length? '' : ' (nothing yet, pick a stop on the map)'}.</p>
+    </div>
+    <h2 style="font-size:22px">Badges</h2>
+    <div class="badges">
+      ${BADGES.map(b=>`<div class="badge ${S.badges.includes(b.id)?'won':''}"><b>${S.badges.includes(b.id)?'★ ':'🔒 '}${b.name}</b><span>${b.desc}</span></div>`).join('')}
+    </div>
+    <div class="row" style="margin-top:24px">
+      <button class="btn ghost" id="reset">Reset progress</button>
+    </div>
+    <div class="parent">
+      <strong>For parents:</strong> This app is a practice companion, not a treatment. Techniques like easy onsets, slowed rate, and pull-outs work best alongside a speech-language pathologist, who can tailor them to Asher. The goal is ease and confidence, not perfect speech.
+    </div>`;
+  $('#reset').onclick = ()=>{
+    if(confirm('Reset all XP, badges, and history?')){
+      Object.assign(S,{xp:0,streak:0,lastDay:'',badges:[],log:[],poly:0,smooth:0,bounces:0,breaths:0});
+      save(); updateHeader(); go('progress'); toast('Progress reset. Fresh start.');
+    }
+  };
+}
+
+/* ---------- Wire up ---------- */
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-go]');
+  if(b && b.dataset.go){ go(b.dataset.go); }
+});
+load();
+touchStreak();
+save();
+updateHeader();
+go('map');
+</script>
+</body>
+</html>
